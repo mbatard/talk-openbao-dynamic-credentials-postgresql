@@ -64,10 +64,10 @@ Sont exclus : Traefik, HAProxy, DNS public, back-channel OIDC, accès Internet d
 
 ### D. Déployer PostgreSQL et les données minimales
 
-- Déployer après accord avec `app: postgresql`, SCRAM, PVC `1Gi`, Service ClusterIP et automount désactivé.
+- Déployer après accord avec `app: postgresql`, SCRAM, PVC `1Gi`, Service ClusterIP et automount désactivé. **Fait après reprise approuvée du Secret avec saut de ligne : pod Ready sur `<NODE_APP>`, PVC Bound, `restartCount: 0` et validations SQL AMD64 en lecture seule réussies.**
 - Créer hors Git le Secret `postgresql-bootstrap` avec exactement `postgres-password` et `manager-password`. Le second contient 64 caractères hexadécimaux minuscules. Ne jamais versionner ou afficher les valeurs. Monter `00-init.sh` en `0644` pour que l'entrypoint le source et que `unset` nettoie son environnement ; retirer ces variables du pod après initialisation/rotation. **Fait : Secret Opaque créé après second renouvellement et server dry-run, deux clés vérifiées sans afficher les valeurs, temporaires supprimés.**
 - Créer `mission_demo`, le schéma `mission`, la table fictive `mission.agents`, les groupes NOLOGIN `mission_ro`/`mission_rw` et `bao_manager` sans superuser ni droits métier hérités.
-- Tester les connexions et droits avant de configurer le secrets engine.
+- Tester les connexions et droits avant de configurer le secrets engine. **Fait sur le cluster : SCRAM, rôles, table, trois lignes, RO/RW et refus de lecture du manager validés sans écriture. Rotation du manager et retrait des variables de bootstrap restent à approuver séparément.**
 
 ### E. Prouver les mécanismes du talk
 
