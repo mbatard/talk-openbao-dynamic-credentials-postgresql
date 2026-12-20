@@ -43,8 +43,8 @@ Sont exclus : Traefik, HAProxy, DNS public, back-channel OIDC, accès Internet d
 
 ### A. Figer le périmètre et l'identité
 
-- Périmètre validé ; aligner cette PR sans publier les documents opérationnels privés.
-- Vérifier la validité du token `talk-deployer` ; tout renouvellement demande un accord séparé.
+- Périmètre validé ; PR alignée sans publier les documents opérationnels privés. Revue/fusion par l'auteur restante.
+- Préflight du nouveau token `talk-deployer` réussi ; tout renouvellement demande un accord séparé et la suppression des kubeconfigs après usage reste à planifier.
 - Ne modifier ni HAProxy, ni CoreDNS, ni les routes OIDC.
 
 ### B. Simplifier les manifests et refaire les dry-runs
@@ -53,6 +53,7 @@ Sont exclus : Traefik, HAProxy, DNS public, back-channel OIDC, accès Internet d
 - Cilium : quatre policies seulement — default-deny, ingress/egress OpenBao et ingress PostgreSQL. Aucun accès générique des pods ; le hook Helm de test n'est pas exécuté.
 - PostgreSQL : labels `app: postgresql`, SCRAM sans `trust`, automount désactivé et deux clés de Secret explicites.
 - Refaire `helm template`/`helm lint`, les server dry-runs et la revue des digests AMD64. **Aucun apply avant leur réussite et un accord séparé.**
+- **État au 20 décembre 2026 :** préflight et trois server dry-runs réussis sans avertissement ; 20 ressources cibles revérifiées absentes après coup et aucun pod dans le namespace. Les applications réelles restent soumises à des accords séparés.
 
 ### C. Installer et initialiser OpenBao
 

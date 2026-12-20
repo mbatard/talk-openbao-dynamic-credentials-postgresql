@@ -56,8 +56,8 @@ helm template openbao oci://ghcr.io/openbao/charts/openbao \
 
 ## Portes avant installation
 
-- Server dry-runs avec l'identité namespacée sur les versions révisées et accord séparé pour chaque Secret/apply/installation.
-- Renouvellement du token de déploiement uniquement après accord s'il est expiré.
+- **Server dry-runs réussis sans avertissement** avec l'identité namespacée sur les policies, le rendu OpenBao complet et PostgreSQL ; 20 ressources cibles revérifiées absentes après coup.
+- Préflight du nouveau token réussi : contexte, CA, API, expiration et autorisations minimales vérifiés sans afficher le token. Suppression des kubeconfigs après usage à planifier.
 - Aucune modification HAProxy, CoreDNS, DNS public, OIDC ou cert-manager pour ce POC.
 
-Les scripts PostgreSQL ont réussi leur test local complet en ARM64, avec les limites documentées dans `docs/validation.md`. **Aucun server dry-run révisé ni apply n'a été réalisé.**
+Les scripts PostgreSQL ont réussi leur test local complet en ARM64, avec les limites documentées dans `docs/validation.md`. **Les server dry-runs révisés ont réussi, mais aucun apply réel ni installation n'a été réalisé.**
