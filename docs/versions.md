@@ -26,7 +26,7 @@ L'espace disque disponible sur `<NODE_APP>` est largement supérieur aux 2 Gi du
 | PostgreSQL | 18.7 |
 | Image PostgreSQL | `postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579` |
 | Digest PostgreSQL Linux AMD64 | `sha256:07315615d76e42127d2030b527f049d8a0af49e64f2b6fe6fcde26f9ce4bf786` |
-| CLI OpenBao | `bao` v2.7.4 choisi, installation et tests restant à faire |
+| CLI OpenBao | `bao` v2.7.4 installé localement, archive Linux ARM64 SHA-256 `983ce6e4c9bc431d2f8767f72286bb4989859c3526ecc30c529d2c36a7c098b8` ; tests cluster restant à faire |
 | DBeaver | Community Edition 26.3.0 sur macOS |
 | Plugin DBeaver | `premium-minds/dbeaver-vault` build 1.0.0.202612110155 |
 | IntelliJ | Hors POC et non validé |

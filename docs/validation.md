@@ -44,6 +44,7 @@ Le code de l'entrypoint officiel a été vérifié : dans cette image, un `.sh` 
 - Aucun ClusterRole, ClusterRoleBinding, webhook, NodePort/LoadBalancer, PVC audit ou motif `skip-verify`/`SKIP_VERIFY` dans ce rendu.
 - Scripts externes et ConfigMap identiques après normalisation des fins de fichier ; `git diff --check` et `bash -n` réussis.
 - Documentation Cilium v1.20.5 vérifiée : les règles vides du default-deny n'autorisent aucun flux.
+- CLI `bao` v2.7.4 installé localement après vérification SHA-256 de l'archive officielle Linux ARM64. Installateur reproductible `demo/scripts/install-bao-sandbox.sh`, sans écrasement ; aucune commande CLI envoyée au cluster à ce stade.
 
 ## État du cluster et portes restantes
 
