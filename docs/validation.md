@@ -48,14 +48,15 @@ Le code de l'entrypoint officiel a été vérifié : dans cette image, un `.sh` 
 
 ## État du cluster et portes restantes
 
-- Aucun workload OpenBao/PostgreSQL/Authelia installé pendant ce recentrage.
+- Aucun workload n'existait au début du recentrage ; OpenBao a ensuite été installé avec accord, sans PostgreSQL ni Authelia.
 - **Préflight du nouveau `talk-deployer` réussi :** fichier en `0600`, répertoire en `0700`, contexte/namespace conformes, API v1.37.4, HTTPS avec CA et `insecure-skip-tls-verify` désactivé. Token à durée limitée valide au moment du contrôle, sans afficher sa valeur ni son expiration publique. Autorisations minimales et refus hors namespace confirmés.
 - **Trois server dry-runs révisés réussis sans avertissement :** quatre CiliumNetworkPolicies ; ressources OpenBao complètes avec le hook de test ; ConfigMap, Service et StatefulSet PostgreSQL. Chaque `apply` portait `--dry-run=server --validate=true`.
 - **Non-persistence des dry-runs vérifiée :** 20 ressources cibles contrôlées après les dry-runs étaient toujours `NotFound`, y compris PVC, Secret bootstrap et Secret de release Helm. Aucun pod, StatefulSet, Service ou PVC n'existait alors dans `talk-openbao`.
 - **Application Cilium réelle approuvée et réalisée :** après un nouveau dry-run, les quatre policies ont été créées à `20:34:49Z` avec `talk-deployer`. Lecture API conforme et toujours aucun workload dans le namespace. La mise en application réseau et `fromEntities: host` restent à tester avec les futurs pods/port-forward.
 - **Installation OpenBao approuvée et réalisée :** release Helm révision 1 déployée à `20:40:20Z`, chart `0.30.9` et application `v2.7.4`. ServiceAccount sans automount, ConfigMap, trois Services ClusterIP, StatefulSet mono-replica, pod et PVC data `1Gi` créés ; hook de test absent.
 - **Contrôles OpenBao :** pod Running sur `<NODE_APP>`, PVC Bound, image par digest, `restartCount: 0`. Santé via port-forward : `initialized: false`, `sealed: true`, readiness HTTP `501` et liveness HTTP `204`. Le flux Cilium `fromEntities: host` fonctionne pour ce port-forward. L'affinité directe du PV n'a pas été lue avec l'identité namespacée.
-- Restent : accord séparé pour initialisation/unseal et conservation sécurisée des secrets, configuration opérateur, Secret et déploiement PostgreSQL, exécutions AMD64 et test DBeaver. **Aucune initialisation, aucun unseal et aucun token OpenBao n'ont été créés ; PostgreSQL n'est pas installé.** La suppression des kubeconfigs après usage reste à planifier.
+- **Initialisation/unseal approuvés et réussis :** seconde revue sans bloqueur puis nouvel accord explicite 1 part/seuil 1. Santé HTTP 200, pod **Ready** et zéro redémarrage. Réponse sensible conservée dans `.opencode-secrets/openbao-init.json` en `0600`, répertoire `0700`, structure validée sans affichage et fichier ignoré par Git. Aucun token opérateur créé.
+- Restent : configuration d'un opérateur à moindre privilège, création du Secret PostgreSQL puis déploiement séparé, configuration du database engine, exécutions AMD64 et test DBeaver. **PostgreSQL n'est pas installé.** Ne pas relancer le script d'initialisation ; reprise après coupure manuelle. La suppression des kubeconfigs après usage reste à planifier.
 
 ## Phase 0 — historique terminé
 
