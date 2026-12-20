@@ -59,6 +59,7 @@ Sont exclus : Traefik, HAProxy, DNS public, back-channel OIDC, accès Internet d
 
 - Appliquer les policies puis installer avec `talk-deployer`, après accord explicite et sans `--wait` car la readiness attend l'initialisation. **Fait : policies appliquées à `20:34:49Z` et release OpenBao révision 1 installée à `20:40:20Z` ; pod Running sur `<NODE_APP>`, PVC Bound, zéro redémarrage.**
 - Initialiser une seule fois via `port-forward pod/openbao-0`, conserver les secrets hors Git/log et créer un token opérateur dédié. **Fait : OpenBao initialisé, unsealed et Ready après accord 1/1, puis token `poc-operator` créé avec TTL 2h/max 4h après trois revues. Secrets et token dans `.opencode-secrets` en `0600`, ignorés par Git. Ne pas relancer les scripts ; reprise après coupure manuelle.**
+- **Phase root terminée :** `database` et `userpass` activés, policies mission écrites et `poc-operator` mis à jour avec `list config/roles`. LIST vides réelles conformes à v2.7.4. Restent la configuration database par l'opérateur, les utilisateurs root, les tests de refus, la rotation du manager et les crédentials dynamiques/DBeaver.
 - La liveness accepte `sealedcode=204&uninitcode=204` pour ne pas redémarrer le pod pendant l'initialisation/unseal ; la readiness conserve les codes d'échec.
 - Vérifier pod prêt, unseal, santé HTTP locale, PVC sur `<NODE_APP>` et absence de ressources cluster-scoped inattendues.
 
