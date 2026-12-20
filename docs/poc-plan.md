@@ -75,7 +75,7 @@ Sont exclus : Traefik, HAProxy, DNS public, back-channel OIDC, accès Internet d
 - Activer `database/`, configurer `postgresql-demo`, créer `readonly`, `readwrite` et un rôle court de test. **Fait : montages root activés et configuration/trois rôles écrits et relus par l'opérateur, TTL 3600/3600 et 30/60, sans credential générée ni rotation.**
 - Vérifier génération unique, droits RO/RW, révocation manuelle et expiration naturelle avec un TTL de 30–60 s. **Readonly et readwrite validés : générations, logins SCRAM, droits RO/RW, unicité de deux credentials readwrite, transaction annulée, leases révoqués, rôles supprimés et anciens logins refusés. Expiration naturelle reste à tester.**
 - Prouver la rotation de `bao_manager` : ancien mot de passe refusé, génération/révocation toujours fonctionnelles après reconnexion.
-- Mesurer ensuite le rôle `mission-impossible` à 5 s, au minimum 10 essais si le titre « cinq secondes » est conservé. Documenter lease, `rolvaliduntil`, premier refus et suppression réelle sans truquer le résultat.
+- Mesurer ensuite le rôle `mission-impossible` à 5 s, au minimum 10 essais si le titre « cinq secondes » est conservé. Documenter lease, `rolvaliduntil`, premier refus et suppression réelle sans truquer le résultat. **Préalable mesuré à 30 s : lease 30 s, rolvaliduntil restant 33.2 s au contrôle initial, premier refus et suppression à 30 s sans révocation manuelle.**
 
 ### F. Prouver DBeaver
 
