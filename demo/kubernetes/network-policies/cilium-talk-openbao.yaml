@@ -1,0 +1,97 @@
+# CiliumNetworkPolicy POC pour talk-openbao — revue locale uniquement.
+# Default-deny validé par la documentation Cilium v1.20.5 : les règles vides
+# activent le default-deny sans autoriser de flux. Aucune règle Traefik/HAProxy/OIDC.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: talk-openbao
+  labels:
+    app.kubernetes.io/part-of: talk-openbao-dynamic-credentials-postgresql
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+# Kubelet/port-forward depuis l'hôte local du pod OpenBao, sur son nœud uniquement.
+# L'entité host ne sélectionne pas les autres nœuds ni les pods du namespace.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: openbao-ingress
+  namespace: talk-openbao
+  labels:
+    app.kubernetes.io/part-of: talk-openbao-dynamic-credentials-postgresql
+spec:
+  endpointSelector:
+    matchLabels:
+      app: openbao
+  ingress:
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8200"
+              protocol: TCP
+---
+# OpenBao résout le Service PostgreSQL puis se connecte uniquement à ses pods.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: openbao-egress
+  namespace: talk-openbao
+  labels:
+    app.kubernetes.io/part-of: talk-openbao-dynamic-credentials-postgresql
+spec:
+  endpointSelector:
+    matchLabels:
+      app: openbao
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.namespace.labels.kubernetes.io/metadata.name: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app: postgresql
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+---
+# PostgreSQL accepte OpenBao et le kubelet/port-forward de son hôte local.
+# Aucune egress n'est ajoutée : le default-deny reste actif, les réponses aux
+# connexions autorisées étant naturellement suivies par Cilium.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: postgresql-ingress
+  namespace: talk-openbao
+  labels:
+    app.kubernetes.io/part-of: talk-openbao-dynamic-credentials-postgresql
+spec:
+  endpointSelector:
+    matchLabels:
+      app: postgresql
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app: openbao
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP

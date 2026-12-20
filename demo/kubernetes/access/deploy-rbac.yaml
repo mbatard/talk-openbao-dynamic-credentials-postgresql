@@ -1,0 +1,65 @@
+# Identité de déploiement limitée au namespace talk-openbao.
+# Aucun ClusterRole/ClusterRoleBinding, aucun secret et aucun token dans ce fichier.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: talk-deployer
+  namespace: talk-openbao
+  labels:
+    app.kubernetes.io/part-of: talk-openbao-dynamic-credentials-postgresql
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: talk-deployer
+  namespace: talk-openbao
+  labels:
+    app.kubernetes.io/part-of: talk-openbao-dynamic-credentials-postgresql
+rules:
+  # Ressources applicatives et secrets de release Helm, uniquement dans ce namespace.
+  - apiGroups: [""]
+    resources:
+      - configmaps
+      - services
+      - serviceaccounts
+      - persistentvolumeclaims
+      - secrets
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Pod applicatif et pod de test Helm. exec/log ne sont pas accordés.
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Accès aux démos par port-forward, limité aux pods de talk-openbao.
+  - apiGroups: [""]
+    resources: ["pods/portforward"]
+    verbs: ["create"]
+  # Quotas et limites du namespace dedicated.
+  - apiGroups: [""]
+    resources: ["resourcequotas", "limitranges"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["cilium.io"]
+    resources: ["ciliumnetworkpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: talk-deployer
+  namespace: talk-openbao
+  labels:
+    app.kubernetes.io/part-of: talk-openbao-dynamic-credentials-postgresql
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: talk-deployer
+subjects:
+  - kind: ServiceAccount
+    name: talk-deployer
+    namespace: talk-openbao

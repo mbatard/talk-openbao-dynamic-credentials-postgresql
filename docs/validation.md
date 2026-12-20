@@ -1,55 +1,57 @@
-# Journal de validation — version publique
+# Journal de validation du POC — version publique
 
-> Version assainie. Les résultats détaillés opérationnels restent dans le journal privé. Aucun identifiant, token ou secret n'est inclus.
+> Version assainie. Les résultats opérationnels détaillés restent privés. Aucun identifiant, token ou secret n'est inclus. La référence de périmètre est `docs/poc-plan.md`.
 
-## Phase 0 — terminée
+## Décision de recentrage — validée
 
-**Validation de l'auteur obtenue le 20 décembre 2026.** L'inventaire, les versions, l'architecture, le budget et les déviations ont été acceptés.
+Le 20 décembre 2026, l'auteur a validé un **POC minimal pour valider le talk avant les CFP Devoxx et Cloud Native Days France** :
 
-### Critères satisfaits
+- OpenBao/PostgreSQL sur `<NODE_APP>`, `userpass`, port-forward local uniquement ;
+- pas de sauvegarde, pas d'Authelia/OIDC ni de routes publiques ;
+- pas de TLS dans les pods ni de cert-manager ;
+- Cilium minimal et audit différé ;
+- mise à jour de cette PR pour aligner la publication.
 
-- [x] Dépôt local et conventions Git inventoriés, puis dépôt initialisé et intégré à `origin/main`.
-- [x] Contexte et capacités du cluster relevés en lecture seule avec un compte dédié.
-- [x] Versions Talos, Cilium, Argo CD et Traefik relevées ; resources et espace disque mesurés.
-- [x] Flux DNS/TLS identifiés et testés : split DNS interne valide et HTTP 404 attendue avant déploiement depuis le pod et le poste client.
-- [x] Autorisations du compte de reconnaissance testées : lectures nécessaires autorisées, Secrets/ConfigMaps/écritures/`watch`/`exec`/`port-forward` refusés.
-- [x] Mode de déploiement choisi : **Helm manuel**, Argo CD volontairement arrêté.
-- [x] Versions choisies et inspectées : OpenBao v2.7.4/chart 0.30.9, Helm v3.22.2, PostgreSQL 18.7, Authelia chart 0.11.23/app 4.39.24 et CLI bao v2.7.4 ; images AMD64 vérifiées.
-- [x] Clients inventoriés : macOS, DBeaver CE 26.3.0 et plugin build 1.0.0.202612110155 ; plugins Premium Minds aussi utilisés en entreprise pour DBeaver et IntelliJ. IntelliJ reporté faute de licence de test.
-- [x] IdP choisi : Authelia sur `<NODE_IDP>`, Microsoft Entra exclu et `userpass` en secours.
-- [x] Noms, ports, ressources, certificats, chemin du token, sauvegarde et limites documentés.
+Les choix de phase 0 restent historiques. Les anciennes déviations Authelia, HAProxy et sauvegarde ne s'appliquent plus à ce POC.
 
-### Preuves techniques réalisées
+## Résultats locaux réellement obtenus
 
-- Chart OpenBao 0.30.9 : `helm show chart`, `helm show values` et `helm lint` réussis.
-- Images OpenBao `2.7.4`, PostgreSQL `18.7-trixie` et Authelia `4.39.24` : manifestes AMD64 vérifiés.
-- Helm v3.22.2 installé sur sandbox et poste admin avec contrôle SHA-256.
-- Espace `/opt` mesuré sur les deux nœuds candidats et jugé largement suffisant pour 4 Gi.
-- Split DNS Unbound : les deux noms de démonstration résolvent en `<PROXY_INTERNAL_IP>` depuis le pod PHP.
-- HTTP 404 obtenu depuis le pod et le poste client pour les deux URLs, confirmant DNS, TLS et routage avant déploiement.
-- ACL et `use_backend` présentes ; `haproxy -c` ne signale aucune erreur.
-- Wildcard Let's Encrypt avec SAN couvrant les deux noms et renouvellement acme.sh quotidien avec déploiement PEM et reload confirmés.
+### PostgreSQL jetable
 
-### Déviations acceptées
+Test réussi avec Docker 29.10.2 et le tag exact `postgres:18.7-trixie`, en UID 999, capacités retirées et limite mémoire demandée de 256 MiB :
 
-1. **HTTP restreint interne** après terminaison TLS chez le reverse proxy, avec firewall, Cilium deny-by-default, allowlist, rate limiting, audits et tests de non-régression obligatoires.
-2. **Chart Authelia 0.11.23** : `--skip-schema-validation` accepté pour le template, mais `helm lint` échoue sur l'issue #447. Revue manuelle et server dry-run obligatoires.
-3. **PostgreSQL SCRAM sans TLS interne** : nouvelle déviation acceptée pour le réseau administré, avec NetworkPolicies et `sslmode=prefer` côté OpenBao. Retour au certificat interne si les contrôles échouent.
-4. **Sauvegardes PVC sans chiffrement** : copies hors nœud à accès restreint, secrets d'unseal séparés et restauration testée. Risque de lecture des copies documenté.
-5. **Stockage local mono-nœud** : pas de HA, affinity et perte possible d'un nœud ; restauration hors cluster obligatoire.
-6. **IntelliJ non validé** : preuves initiales DBeaver uniquement, sans modification de l'abstract sans accord.
+- initialisation unique, absence de `trust` et stockage des mots de passe en SCRAM ;
+- connexions et droits RO/RW, refus d'écriture du rôle RO ;
+- `bao_manager` limité à `CREATEROLE`, sans lecture métier, création de superuser ou accord de `mission_owner` ;
+- expiration `VALID UNTIL`, révocation des rôles et rotation du mot de passe du manager avec refus de l'ancien ;
+- privilèges par défaut des futurs objets `mission_owner`.
 
-## Nettoyage de la reconnaissance — terminé
+Corrections validées par ce test : fichiers auxiliaires `.inc` pour éviter une double exécution, `ON_ERROR_STOP=1`, mot de passe temporaire hexadécimal non ambigu et appartenances du manager en `INHERIT FALSE, SET FALSE`.
 
-- ServiceAccount, ClusterRoleBinding et ClusterRole supprimés puis vérifiés `NotFound`.
-- Kubeconfig distant et local supprimés.
-- Règles réseau temporaires `22`, `16443` et `6443` retirées ; contrôle final sans correspondance.
-- Namespace `talk-openbao` conservé, aucun PVC ou autre namespace supprimé.
+**Limite :** le Docker local est ARM64. Ce test ne valide pas l'exécution AMD64 du cluster ; les digests AMD64 ont été vérifiés séparément. Les conteneurs ont été supprimés et aucun secret n'a été affiché.
 
-## Travaux restant en phase 1
+Le code de l'entrypoint officiel a été vérifié : dans cette image, un `.sh` exécutable est lancé en processus fils et un `.sh` non exécutable est sourcé. Le StatefulSet monte donc `00-init.sh` en `0644`. Le test final complet a réussi dans ce mode et confirme que `MANAGER_PASSWORD` et `PGOPTIONS` sont absents de l'environnement de PID 1 après `unset`, sans afficher leurs valeurs.
 
-- Revue des values et server dry-run avant chaque application.
-- Création d'une identité de déploiement limitée aux namespaces.
-- Installation/test du CLI `bao` et mesure du login Authelia.
-- Implémentation des contrôles publics et tests de non-régression.
-- Test de restauration hors cluster et test réel du plugin DBeaver avec OpenBao.
+### Rendus et statiques
+
+- `helm lint` et `helm template` OpenBao réussis avec Helm v3.22.2 après simplification.
+- Lint/template du chart YAML temporaire PostgreSQL+Cilium+RBAC réussis. Commande reproductible, sans accès au cluster :
+
+  ```bash
+  bash demo/scripts/lint-poc-manifests.sh
+  ```
+- Rendu OpenBao : ServiceAccount sans automount, ConfigMap, trois Services ClusterIP, StatefulSet avec un seul PVC data et hook de test non exécuté.
+- Aucun ClusterRole, ClusterRoleBinding, webhook, NodePort/LoadBalancer, PVC audit ou motif `skip-verify`/`SKIP_VERIFY` dans ce rendu.
+- Scripts externes et ConfigMap identiques après normalisation des fins de fichier ; `git diff --check` et `bash -n` réussis.
+- Documentation Cilium v1.20.5 vérifiée : les règles vides du default-deny n'autorisent aucun flux.
+
+## État du cluster et portes restantes
+
+- Aucun workload OpenBao/PostgreSQL/Authelia installé pendant ce recentrage.
+- Aucune modification du cluster et aucun server dry-run des manifests révisés à ce stade.
+- Le token `talk-deployer` est expiré ; le renouvellement d'une heure a été approuvé séparément, mais le nouveau kubeconfig n'est pas encore transféré à la date de cette revue.
+- Restent : server dry-runs avec l'identité namespacée, accords pour le Secret et chaque installation, validation réelle de `fromEntities: host`, tests OpenBao/PostgreSQL sur AMD64 et test DBeaver.
+
+## Phase 0 — historique terminé
+
+L'inventaire, les versions, l'architecture initiale, le budget et les déviations avaient été acceptés. L'accès de reconnaissance a été supprimé et vérifié `NotFound`, les kubeconfigs supprimés et le namespace `talk-openbao` conservé. Argo CD reste volontairement arrêté et Helm manuel est retenu.

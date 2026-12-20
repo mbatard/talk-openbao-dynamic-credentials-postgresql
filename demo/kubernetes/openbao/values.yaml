@@ -1,0 +1,166 @@
+# Values POC pour talk-openbao — revue locale uniquement, ne pas appliquer sans accord.
+# Remplacer <NODE_APP> par le nœud dédié après revue.
+# HTTP dans le pod, accessible uniquement par port-forward et les flux Cilium autorisés.
+# Le listener ne peut pas être lié à loopback sans casser le port-forward vers le pod.
+# Aucune exposition publique. BAO_SKIP_VERIFY reste interdit.
+global:
+  enabled: true
+  namespace: ""
+  tlsDisable: true
+  serverTelemetry:
+    prometheusOperator: false
+
+injector:
+  enabled: false
+
+csi:
+  enabled: false
+
+snapshotAgent:
+  enabled: false
+
+server:
+  standalone:
+    enabled: true
+    # HTTP sans TLS dans le pod ; seul le port-forward et les probes autorisées par Cilium l'atteignent.
+    config: |
+      ui = true
+
+      listener "tcp" {
+        tls_disable = 1
+        address = "[::]:8200"
+        cluster_address = "[::]:8201"
+      }
+
+      storage "pebbledb" {
+        path = "/openbao/data/pebbledb"
+      }
+
+  ha:
+    enabled: false
+    # Clé lue par le template même en standalone pour BAO_CLUSTER_ADDR.
+    clusterAddr: "http://$(HOSTNAME).openbao-internal:8201"
+
+  dev:
+    enabled: false
+
+  image:
+    registry: "quay.io"
+    repository: "openbao/openbao"
+    # Tag de version complété par le digest immutable multi-architecture OCI.
+    tag: "2.7.4@sha256:6e7c059d654591ae0bc342e9d86d7f8e8c63ecc3353d1b7ea9087da302969908"
+    pullPolicy: IfNotPresent
+
+  nodeSelector:
+    kubernetes.io/hostname: <NODE_APP>
+
+  extraLabels:
+    app: openbao
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+  dataStorage:
+    enabled: true
+    size: 1Gi
+    storageClass: local-path
+    accessMode: ReadWriteOnce
+
+  auditStorage:
+    # Audit différé pour simplifier le POC ; aucun PVC audit n'est créé.
+    enabled: false
+    size: 1Gi
+    storageClass: local-path
+    accessMode: ReadWriteOnce
+
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+
+  authDelegator:
+    enabled: false
+
+  networkPolicy:
+    # Les CiliumNetworkPolicies dédiées sont versionnées séparément.
+    enabled: false
+
+  ingress:
+    enabled: false
+
+  gateway:
+    tlsRoute:
+      enabled: false
+    httpRoute:
+      enabled: false
+
+  route:
+    enabled: false
+
+  readinessProbe:
+    enabled: true
+    # Sonde HTTP explicite : ne pas utiliser l'exec par défaut avec -tls-skip-verify.
+    path: "/v1/sys/health?standbyok=true"
+    port: 8200
+
+  livenessProbe:
+    enabled: true
+    # Ne pas redémarrer le pod pendant l'initialisation ou l'unseal manuel.
+    # La readiness conserve les codes d'échec par défaut pour ces deux états.
+    path: "/v1/sys/health?standbyok=true&sealedcode=204&uninitcode=204"
+    port: 8200
+
+  statefulSet:
+    securityContext:
+      pod:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      container:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+
+  updateStrategyType: OnDelete
+
+  serviceAccount:
+    # Le ServiceAccount sans automount est fourni dans extraObjects.
+    create: false
+    name: openbao-server
+    createSecret: false
+    serviceDiscovery:
+      enabled: false
+
+serverTelemetry:
+  serviceMonitor:
+    enabled: false
+  prometheusRules:
+    enabled: false
+  grafanaDashboard:
+    enabled: false
+
+ui:
+  # UI ClusterIP facultative, accessible uniquement par port-forward pendant le POC.
+  enabled: true
+  serviceType: ClusterIP
+  externalPort: 8200
+  targetPort: 8200
+  activeOpenbaoPodOnly: false
+
+extraObjects:
+  - apiVersion: v1
+    kind: ServiceAccount
+    metadata:
+      name: openbao-server
+      namespace: talk-openbao
+      labels:
+        app.kubernetes.io/part-of: talk-openbao-dynamic-credentials-postgresql
+    automountServiceAccountToken: false

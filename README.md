@@ -1,5 +1,7 @@
 # Ce mot de passe s'autodétruira dans 1 heure
 
+> **État du POC :** préparation en cours avec OpenBao, PostgreSQL, `userpass` et `port-forward`. Les mécanismes et le double-clic DBeaver ne sont pas encore validés de bout en bout. Authelia/OIDC, IntelliJ, l'exposition publique et les sauvegardes sont hors périmètre du POC courant ; voir `docs/poc-plan.md`. Le titre et l'abstract ci-dessous ne sont pas modifiés.
+
 Un talk pratique sur OpenBao et les credentials dynamiques PostgreSQL : comment remplacer les secrets statiques par des accès temporaires, générés à la demande et automatiquement révoqués.
 
 ## 📋 Résumé

@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgresql-init
+  namespace: talk-openbao
+  labels:
+    app: postgresql
+    app.kubernetes.io/part-of: talk-openbao-dynamic-credentials-postgresql
+data:
+  00-init.sh: |
+    #!/bin/bash
+    set -Eeuo pipefail
+
+    : "${MANAGER_PASSWORD:?MANAGER_PASSWORD est requis pour bao_manager}"
+
+    # Format généré avec `openssl rand -hex 32` : 64 caractères hexadécimaux.
+    # Cette contrainte évite toute interprétation du mot de passe par PGOPTIONS.
+    if [[ ! "$MANAGER_PASSWORD" =~ ^[0-9a-f]{64}$ ]]; then
+      echo "MANAGER_PASSWORD doit contenir exactement 64 caractères hexadécimaux minuscules." >&2
+      exit 1
+    fi
+
+    # Transmis à libpq par environnement, jamais dans les arguments de processus.
+    export PGOPTIONS="-c manager.password=${MANAGER_PASSWORD}"
+
+    psql --no-psqlrc --set=ON_ERROR_STOP=1 --dbname=postgres --file=/docker-entrypoint-initdb.d/01-roles.inc
+    psql --no-psqlrc --set=ON_ERROR_STOP=1 --dbname=postgres --file=/docker-entrypoint-initdb.d/02-mission.inc
+
+    unset MANAGER_PASSWORD PGOPTIONS
+
+  01-roles.inc: |
+    -- Le mot de passe est lu depuis la session libpq, jamais écrit dans ce fichier.
+    SELECT format(
+      'CREATE ROLE bao_manager LOGIN CREATEROLE NOSUPERUSER NOCREATEDB NOREPLICATION NOBYPASSRLS PASSWORD %L',
+      current_setting('manager.password')
+    ) \gexec
+
+    CREATE ROLE mission_owner NOLOGIN;
+    CREATE ROLE mission_ro NOLOGIN;
+    CREATE ROLE mission_rw NOLOGIN;
+
+    -- bao_manager administre ces deux groupes sans hériter ni pouvoir endosser leurs droits métier.
+    GRANT mission_ro TO bao_manager WITH ADMIN OPTION, INHERIT FALSE, SET FALSE;
+    GRANT mission_rw TO bao_manager WITH ADMIN OPTION, INHERIT FALSE, SET FALSE;
+
+    CREATE DATABASE mission_demo OWNER mission_owner;
+
+    -- Les rôles dynamiques ne doivent pas rejoindre les autres bases de l'instance.
+    REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
+    REVOKE CONNECT ON DATABASE template1 FROM PUBLIC;
+
+  02-mission.inc: |
+    \connect mission_demo
+
+    CREATE SCHEMA mission AUTHORIZATION mission_owner;
+
+    CREATE TABLE mission.agents (
+      id integer PRIMARY KEY,
+      call_sign text NOT NULL,
+      clearance text NOT NULL
+    );
+
+    ALTER TABLE mission.agents OWNER TO mission_owner;
+
+    INSERT INTO mission.agents (id, call_sign, clearance) VALUES
+      (1, 'Fox', 'top-secret'),
+      (2, 'Newton', 'confidentiel'),
+      (3, 'Apollo', 'interne');
+
+    -- Durcissement limité à cette instance jetable du POC.
+    REVOKE CONNECT ON DATABASE mission_demo FROM PUBLIC;
+    REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+    REVOKE CREATE ON SCHEMA mission FROM PUBLIC;
+
+    GRANT CONNECT ON DATABASE mission_demo TO mission_ro, mission_rw, bao_manager;
+    GRANT USAGE ON SCHEMA mission TO mission_ro, mission_rw;
+
+    GRANT SELECT ON TABLE mission.agents TO mission_ro;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE mission.agents TO mission_rw;
+
+    -- Droits des futurs objets créés par le propriétaire stable, jamais par les rôles dynamiques.
+    ALTER DEFAULT PRIVILEGES FOR ROLE mission_owner IN SCHEMA mission
+      GRANT SELECT ON TABLES TO mission_ro;
+    ALTER DEFAULT PRIVILEGES FOR ROLE mission_owner IN SCHEMA mission
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO mission_rw;

@@ -1,41 +1,40 @@
-# Versions et environnement — version publique
+# Versions du POC — version publique
 
 > Version assainie. Les valeurs entre `<...>` sont des placeholders à adapter. Aucun identifiant, token ou secret n'est inclus.
 
-## Environnement validé
+## Environnement inventorié
 
 | Composant | Version / état |
 |---|---|
 | Kubernetes | v1.37.4 sur trois nœuds AMD64 Ready |
 | Talos / containerd | v1.14.8 / 2.3.8 |
 | Cilium | v1.20.5 |
-| Traefik | v3.7.5, chart 41.0.1 |
-| Metrics Server | v0.9.1 |
-| local-path | v0.0.35, `WaitForFirstConsumer`, expansion désactivée |
-| Argo CD | v3.6.1, chart 10.17.1, volontairement arrêté |
-| cert-manager | Absent et non requis dans l'architecture retenue |
-| Helm | v3.22.2 sur sandbox et poste admin, SHA-256 vérifié |
+| local-path | v0.0.35, `WaitForFirstConsumer` |
+| Argo CD | Volontairement arrêté ; ne pas le réactiver |
+| Helm | v3.22.2, SHA-256 vérifié |
 | `kubectl` | v1.37.4, Kustomize v5.8.1 |
 
-L'espace disque a été mesuré avec `talosctl mounts` sur `<NODE_IDP>` et `<NODE_APP>` : il est largement supérieur aux 4 Gi proposés. Les pourcentages de limits CPU/mémoire sont documentés dans `docs/architecture.md` et réservent ce dimensionnement à un lab surveillé.
+L'espace disque disponible sur `<NODE_APP>` est largement supérieur aux 2 Gi du POC.
 
-## Versions choisies
+## Versions choisies et épinglées
 
 | Composant | Choix |
 |---|---|
-| OpenBao | Application v2.7.4, image `quay.io/openbao/openbao:2.7.4`, chart 0.30.9 |
-| PostgreSQL | 18.7, image `postgres:18.7-trixie`, manifeste AMD64 vérifié |
-| Authelia | Chart 0.11.23 + application 4.39.24, image `ghcr.io/authelia/authelia:4.39.24` |
-| CLI OpenBao | `bao` v2.7.4, installation et tests en phase 1 |
+| OpenBao | Application v2.7.4, chart 0.30.9 |
+| Image OpenBao | `quay.io/openbao/openbao:2.7.4@sha256:6e7c059d654591ae0bc342e9d86d7f8e8c63ecc3353d1b7ea9087da302969908` |
+| Digest OpenBao Linux AMD64 | `sha256:e4041d79e8d97bb94101afcaf3aee114717f4173ca2c68576ef6c815aaa5475f` |
+| PostgreSQL | 18.7 |
+| Image PostgreSQL | `postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579` |
+| Digest PostgreSQL Linux AMD64 | `sha256:07315615d76e42127d2030b527f049d8a0af49e64f2b6fe6fcde26f9ce4bf786` |
+| CLI OpenBao | `bao` v2.7.4 choisi, installation et tests restant à faire |
 | DBeaver | Community Edition 26.3.0 sur macOS |
 | Plugin DBeaver | `premium-minds/dbeaver-vault` build 1.0.0.202612110155 |
-| IntelliJ | Reporté faute de licence de test ; ne pas l'annoncer comme validé |
+| IntelliJ | Hors POC et non validé |
 
-Les charts OpenBao et Authelia ont été inspectés avec `helm show chart` et `helm show values`. Le chart OpenBao 0.30.9 passe `helm lint`. Le chart Authelia 0.11.23 rencontre l'issue #447 sur les références de schéma externes : toute utilisation avec `--skip-schema-validation` reste une déviation documentée soumise à revue et server dry-run.
+Le chart OpenBao 0.30.9 a été inspecté avec `helm show chart`/`helm show values` et passe `helm lint`. Les manifests OCI multi-architecture contiennent bien une image Linux AMD64 pour OpenBao et PostgreSQL.
 
 ## Exploitation
 
 - Token utilisateur : `~/.config/talk-openbao/token` en `0600`, répertoire `0700` ; Windows `%LOCALAPPDATA%\talk-openbao\token` avec ACL utilisateur. Ne pas réutiliser `~/.vault-token`.
-- Sauvegardes : déviation sans chiffrement acceptée pour le script PVC quotidien, avec copies hors nœud à accès restreint, secrets d'unseal séparés et restauration testée. Le risque de lecture des copies non chiffrées est documenté.
-- Wildcard Let's Encrypt renouvelé chaque jour par acme.sh hors cluster, avec déploiement du PEM et reload du proxy. Aucun identifiant DNS dans les pods.
-- Accès de reconnaissance supprimé : RBAC vérifié `NotFound`, kubeconfig supprimés et règle réseau temporaire retirée. Le namespace `talk-openbao` est conservé.
+- Aucune sauvegarde, aucun wildcard, aucun cert-manager et aucun identifiant DNS ne sont nécessaires pour ce POC en port-forward.
+- Accès de reconnaissance supprimé ; namespace `talk-openbao` conservé.
