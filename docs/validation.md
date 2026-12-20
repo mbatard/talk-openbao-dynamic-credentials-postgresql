@@ -50,8 +50,9 @@ Le code de l'entrypoint officiel a été vérifié : dans cette image, un `.sh` 
 - Aucun workload OpenBao/PostgreSQL/Authelia installé pendant ce recentrage.
 - **Préflight du nouveau `talk-deployer` réussi :** fichier en `0600`, répertoire en `0700`, contexte/namespace conformes, API v1.37.4, HTTPS avec CA et `insecure-skip-tls-verify` désactivé. Token à durée limitée valide au moment du contrôle, sans afficher sa valeur ni son expiration publique. Autorisations minimales et refus hors namespace confirmés.
 - **Trois server dry-runs révisés réussis sans avertissement :** quatre CiliumNetworkPolicies ; ressources OpenBao complètes avec le hook de test ; ConfigMap, Service et StatefulSet PostgreSQL. Chaque `apply` portait `--dry-run=server --validate=true`.
-- **Non-persistence vérifiée :** 20 ressources cibles contrôlées après les dry-runs sont toujours `NotFound`, y compris PVC, Secret bootstrap et Secret de release Helm. Aucun pod, StatefulSet, Service, PVC ou CiliumNetworkPolicy dans `talk-openbao` après contrôle.
-- Restent : accords séparés pour chaque application/installation/Secret, validation réelle de `fromEntities: host`, exécutions OpenBao/PostgreSQL sur AMD64 et test DBeaver. **Aucun apply réel ni installation n'a été réalisé.** La suppression des kubeconfigs après usage reste à planifier.
+- **Non-persistence des dry-runs vérifiée :** 20 ressources cibles contrôlées après les dry-runs étaient toujours `NotFound`, y compris PVC, Secret bootstrap et Secret de release Helm. Aucun pod, StatefulSet, Service ou PVC n'existait alors dans `talk-openbao`.
+- **Application Cilium réelle approuvée et réalisée :** après un nouveau dry-run, les quatre policies ont été créées à `20:34:49Z` avec `talk-deployer`. Lecture API conforme et toujours aucun workload dans le namespace. La mise en application réseau et `fromEntities: host` restent à tester avec les futurs pods/port-forward.
+- Restent : accords séparés pour chaque installation/initialisation/Secret, validation réseau réelle, exécutions OpenBao/PostgreSQL sur AMD64 et test DBeaver. **Aucune installation ni initialisation n'a été réalisée.** La suppression des kubeconfigs après usage reste à planifier.
 
 ## Phase 0 — historique terminé
 

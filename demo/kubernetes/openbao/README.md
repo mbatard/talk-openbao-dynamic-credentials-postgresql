@@ -60,4 +60,4 @@ helm template openbao oci://ghcr.io/openbao/charts/openbao \
 - Préflight du nouveau token réussi : contexte, CA, API, expiration et autorisations minimales vérifiés sans afficher le token. Suppression des kubeconfigs après usage à planifier.
 - Aucune modification HAProxy, CoreDNS, DNS public, OIDC ou cert-manager pour ce POC.
 
-Les scripts PostgreSQL ont réussi leur test local complet en ARM64, avec les limites documentées dans `docs/validation.md`. **Les server dry-runs révisés ont réussi, mais aucun apply réel ni installation n'a été réalisé.**
+Les scripts PostgreSQL ont réussi leur test local complet en ARM64, avec les limites documentées dans `docs/validation.md`. **Les server dry-runs ont réussi et les quatre policies Cilium ont été appliquées avec accord ; aucune installation OpenBao/PostgreSQL n'a été réalisée.**
