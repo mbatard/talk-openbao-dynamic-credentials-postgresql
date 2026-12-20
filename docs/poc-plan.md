@@ -57,8 +57,8 @@ Sont exclus : Traefik, HAProxy, DNS public, back-channel OIDC, accès Internet d
 
 ### C. Installer et initialiser OpenBao
 
-- Appliquer les policies puis installer avec `talk-deployer`, après accord explicite et sans `--wait` car la readiness attend l'initialisation.
-- Initialiser une seule fois via `port-forward pod/openbao-0`, conserver les secrets hors Git/log et créer un token opérateur dédié.
+- Appliquer les policies puis installer avec `talk-deployer`, après accord explicite et sans `--wait` car la readiness attend l'initialisation. **Fait : policies appliquées à `20:34:49Z` et release OpenBao révision 1 installée à `20:40:20Z` ; pod Running sur `<NODE_APP>`, PVC Bound, zéro redémarrage.**
+- Initialiser une seule fois via `port-forward pod/openbao-0`, conserver les secrets hors Git/log et créer un token opérateur dédié. **État vérifié : `initialized: false`, `sealed: true`, readiness `501`, liveness `204` et port-forward Cilium host fonctionnel. Initialisation/unseal toujours soumis à accord séparé.**
 - La liveness accepte `sealedcode=204&uninitcode=204` pour ne pas redémarrer le pod pendant l'initialisation/unseal ; la readiness conserve les codes d'échec.
 - Vérifier pod prêt, unseal, santé HTTP locale, PVC sur `<NODE_APP>` et absence de ressources cluster-scoped inattendues.
 

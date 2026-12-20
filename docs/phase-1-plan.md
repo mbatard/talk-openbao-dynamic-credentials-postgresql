@@ -19,4 +19,4 @@ Les anciens plans Authelia, HAProxy, sauvegarde et exposition HTTPS publique son
 3. Accord séparé pour chaque Secret, `apply`, installation Helm, initialisation, rotation, redémarrage ou suppression.
 4. Preuves des credentials dynamiques, droits RO/RW, révocation, expiration, rotation du manager et double-clic DBeaver.
 
-**Aucun workload OpenBao/PostgreSQL/Authelia n'est installé à la date de cette mise à jour.** Les résultats nouveaux sont les rendus Helm/YAML locaux, le test PostgreSQL jetable, trois server dry-runs sans persistance et l'application approuvée des quatre policies Cilium, documentés dans `docs/validation.md`. Toute installation reste soumise à accord séparé.
+**OpenBao est installé mais non initialisé et scellé ; PostgreSQL et Authelia ne sont pas installés.** Les résultats nouveaux sont les rendus Helm/YAML locaux, le test PostgreSQL jetable, trois server dry-runs sans persistance, l'application approuvée des policies Cilium et l'installation OpenBao avec contrôles HTTP, documentés dans `docs/validation.md`. Toute initialisation et toute autre installation restent soumises à accord séparé.
