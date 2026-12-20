@@ -1,0 +1,9 @@
+# Namespace dédié au talk OpenBao, créé séparément pour permettre la validation
+# server dry-run des ressources namespacées dans un second manifeste.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: talk-openbao
+  labels:
+    app.kubernetes.io/part-of: talk-openbao-dynamic-credentials-postgresql
+    app.kubernetes.io/managed-by: talk-openbao-bootstrap

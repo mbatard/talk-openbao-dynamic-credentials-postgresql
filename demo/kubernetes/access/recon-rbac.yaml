@@ -1,0 +1,65 @@
+# Accès temporaire de reconnaissance pour le talk OpenBao.
+# Aucune lecture des Secrets/ConfigMaps, aucun watch et aucun droit d'écriture.
+# Le namespace doit être créé séparément avant le server dry-run de ce fichier.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: talk-recon
+  namespace: talk-openbao
+  labels:
+    app.kubernetes.io/part-of: talk-openbao-dynamic-credentials-postgresql
+    app.kubernetes.io/managed-by: talk-openbao-bootstrap
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: talk-openbao-recon
+  labels:
+    app.kubernetes.io/part-of: talk-openbao-dynamic-credentials-postgresql
+    app.kubernetes.io/managed-by: talk-openbao-bootstrap
+rules:
+  - apiGroups: [""]
+    resources:
+      - namespaces
+      - nodes
+      - persistentvolumes
+      - pods
+      - persistentvolumeclaims
+      - resourcequotas
+      - limitranges
+      - services
+    verbs: ["get", "list"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingressclasses", "ingresses", "networkpolicies"]
+    verbs: ["get", "list"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["nodes", "pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["argoproj.io"]
+    resources: ["applications"]
+    verbs: ["get", "list"]
+  - apiGroups: ["authorization.k8s.io"]
+    resources: ["selfsubjectaccessreviews", "selfsubjectrulesreviews"]
+    verbs: ["create"]
+  - nonResourceURLs: ["/version"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: talk-openbao-recon
+  labels:
+    app.kubernetes.io/part-of: talk-openbao-dynamic-credentials-postgresql
+    app.kubernetes.io/managed-by: talk-openbao-bootstrap
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: talk-openbao-recon
+subjects:
+  - kind: ServiceAccount
+    name: talk-recon
+    namespace: talk-openbao
