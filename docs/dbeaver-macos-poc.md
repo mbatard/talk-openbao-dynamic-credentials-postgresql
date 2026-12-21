@@ -72,18 +72,20 @@ Créer une connexion PostgreSQL avec :
 | Secret provider | **DBeaver Vault** |
 | Secret | `database/creds/readonly` |
 | Address | `http://127.0.0.1:18200` |
-| Token File | `$HOME/.config/talk-openbao/token` |
+| Token File | `<HOME>/.config/talk-openbao/token` |
 | SSL Certificate | Vide pour ce POC HTTP loopback |
 | Namespace | Vide |
 | Secret Type | **Dynamic role** |
 | Username / Password JDBC | Laisser vides : le plugin les remplit dynamiquement |
+
+Dans le champ **Token File**, saisissez le chemin absolu développé : `/Users/<USER>/.config/talk-openbao/token`, en remplaçant `<USER>` par votre nom d'utilisateur macOS et `<HOME>` par votre dossier personnel absolu. **N'entrez pas `$HOME` littéral : le plugin ne développe pas cette variable.** Pour readwrite, utilisez `<HOME>/.config/talk-openbao/token-rw` avec le même principe de chemin absolu.
 
 Ne pas enregistrer de mot de passe SQL statique dans DBeaver.
 
 ## 6. Preuves à réaliser
 
 1. **Double-clic readonly** : ouvrir la connexion, exécuter `SELECT current_user, current_database();` puis `SELECT count(*) FROM mission.agents;` qui doit retourner `3`. Tenter un `INSERT` et consigner son refus sans capturer l’identifiant dynamique.
-2. **Readwrite** : remplacer Secret par `database/creds/readwrite` et Token File par `$HOME/.config/talk-openbao/token-rw`. Exécuter `INSERT`/`UPDATE`/`SELECT` dans une transaction suivie de `ROLLBACK`, puis vérifier que la ligne de test n’existe plus.
+2. **Readwrite** : remplacer Secret par `database/creds/readwrite` et Token File par `<HOME>/.config/talk-openbao/token-rw`. Exécuter `INSERT`/`UPDATE`/`SELECT` dans une transaction suivie de `ROLLBACK`, puis vérifier que la ligne de test n’existe plus.
 3. **Cache et expiration** : avec `demo-rw`, utiliser `database/creds/mission-impossible` (TTL 5 s). Noter privément le comportement du plugin, fermer la connexion, attendre 6–10 s et tenter une nouvelle connexion. Ne pas présumer si le plugin renouvelle le credential ou échoue : consigner le résultat réel. Une session déjà ouverte peut survivre à `DROP ROLE` ; ce n’est pas une preuve que le cache est rafraîchi.
 4. Relever les versions exactes, les messages d’erreur assainis et le comportement du cache. Ne capturer aucun token, mot de passe, identifiant dynamique ou lease ID.
 
