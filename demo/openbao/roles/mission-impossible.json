@@ -1,0 +1,15 @@
+{
+  "db_name": "postgresql-demo",
+  "creation_statements": [
+    "CREATE ROLE \"{{name}}\" WITH LOGIN PASSWORD '{{password}}' VALID UNTIL '{{expiration}}';",
+    "GRANT mission_ro TO \"{{name}}\";"
+  ],
+  "revocation_statements": [
+    "DROP ROLE IF EXISTS \"{{name}}\";"
+  ],
+  "rollback_statements": [
+    "DROP ROLE IF EXISTS \"{{name}}\";"
+  ],
+  "default_ttl": "30s",
+  "max_ttl": "60s"
+}
