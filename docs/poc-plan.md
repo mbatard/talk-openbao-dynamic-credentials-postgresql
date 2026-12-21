@@ -81,8 +81,8 @@ Sont exclus : Traefik, HAProxy, DNS public, back-channel OIDC, accès Internet d
 
 - Créer les identités `userpass` et policies minimales, puis un token utilisateur non privilégié à durée bornée. **Fait côté OpenBao : `demo-ro`/`demo-rw` créés avec TTL 1h/max 4h, policies mission validées et tokens de test révoqués. Les logins et token files sur macOS restent à réaliser avec le runbook.**
 - Configurer `~/.config/talk-openbao/token` en `0600` et le plugin avec l'URL loopback et le chemin dynamique exact.
-- Réaliser le double-clic, `SELECT current_user, current_database()`, lecture RO et refus d'écriture, puis nouveau login après expiration du credential.
-- Consigner versions exactes, cache et limites de compatibilité OpenBao. Ne rien promettre pour IntelliJ.
+- Réaliser le double-clic, `SELECT current_user, current_database()`, lecture RO et refus d'écriture, puis nouveau login après expiration du credential. **Fait : readonly/readwrite validés sur macOS, puis reconnexion `mission-impossible` avec identifiant différent après expiration, démontrant le renouvellement du credential par le plugin.**
+- Consigner versions exactes, cache et limites de compatibilité OpenBao. Ne rien promettre pour IntelliJ. **Fait dans `docs/dbeaver-results.md` : versions, incidents Token File/token expiré, résultats RO/RW et analyse du cache documentés sans identifiants sensibles.**
 
 ## Critères de succès
 
